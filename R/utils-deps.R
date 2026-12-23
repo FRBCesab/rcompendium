@@ -103,7 +103,8 @@ get_deps_in_functions_r <- function() {
 
 #' **Detect dependencies in NAMESPACE**
 #'
-#' Detect dependencies in NAMESPACE as `import(pkg)` and `importFrom(pkg,fun)`.
+#' Detect dependencies in NAMESPACE as `import(pkg)`, `importFrom(pkg,fun)`,
+#' `importClassesFrom(pkg,class)`, and `importMethodsFrom(pkg,method)`.
 #'
 #' @noRd
 
@@ -111,26 +112,82 @@ get_deps_in_namespace <- function() {
   stop_if_not_project()
 
   path <- build_abs_path()
+  ns_file <- file.path(path, "NAMESPACE")
 
-  if (file.exists(file.path(path, "NAMESPACE"))) {
-    namespace <- readLines(con = file.path(path, "NAMESPACE"), warn = FALSE)
-
-    imports <- gsub(
-      "importFrom\\(|import\\(|\\)",
-      "",
-      namespace[grep("^import", namespace)]
-    )
-
-    if (!length(imports)) {
-      return(NULL)
-    } else {
-      return(gsub(",", "::", imports))
-    }
-  } else {
+  if (!file.exists(ns_file)) {
     ui_oops("No {ui_value('NAMESPACE')} file found")
 
     return(NULL)
   }
+
+  exprs <- parse(file = ns_file, keep.source = FALSE)
+  imports <- extract_namespace_imports(exprs)
+
+  if (!length(imports)) {
+    return(NULL)
+  }
+
+  unique(imports)
+}
+
+
+#' **Extract import directives from parsed NAMESPACE expressions**
+#'
+#' Walk parsed `NAMESPACE` expressions and return package names or
+#' `pkg::symbol` strings.
+#'
+#' @noRd
+
+extract_namespace_imports <- function(exprs) {
+  imports <- character(0)
+
+  for (expr in exprs) {
+    if (!is.call(expr)) {
+      next
+    }
+
+    fn <- as.character(expr[[1]])[1]
+
+    if (fn %in% c("if", "{")) {
+      imports <- c(imports, extract_namespace_imports(as.list(expr[-1])))
+      next
+    }
+
+    if (!grepl("^import", fn)) {
+      next
+    }
+
+    args <- as.list(expr[-1])
+    arg_names <- names(args)
+    if (!is.null(arg_names)) {
+      args <- args[arg_names == ""]
+    }
+
+    vals <- vapply(
+      args,
+      function(x) {
+        if (is.symbol(x) || is.character(x)) {
+          as.character(x)[1]
+        } else {
+          ""
+        }
+      },
+      character(1)
+    )
+    vals <- vals[nzchar(vals)]
+
+    if (!length(vals)) {
+      next
+    }
+
+    if (fn == "import" || length(vals) == 1L) {
+      imports <- c(imports, vals)
+    } else {
+      imports <- c(imports, paste0(vals[1], "::", vals[-1]))
+    }
+  }
+
+  imports
 }
 
 

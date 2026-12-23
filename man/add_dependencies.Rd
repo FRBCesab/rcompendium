@@ -27,7 +27,8 @@ This function detects external dependencies used in \verb{R/}, \code{NAMESPACE},
 dependencies in the \code{Imports} section of the \code{DESCRIPTION} file.
 
 In the \code{NAMESPACE} this function detects dependencies mentioned as
-\code{import(pkg)} and \code{importFrom(pkg,fun)}.
+\code{import(pkg)}, \code{importFrom(pkg,fun)}, \code{importClassesFrom(pkg,class)}, and
+\code{importMethodsFrom(pkg,method)}.
 
 In the \verb{R/} folder it detects functions called as \code{pkg::fun()} in the code
 of each R files. In \verb{@examples} sections it also detects packages attached

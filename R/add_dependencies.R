@@ -6,7 +6,8 @@
 #' dependencies in the `Imports` section of the `DESCRIPTION` file.
 #'
 #' In the `NAMESPACE` this function detects dependencies mentioned as
-#' `import(pkg)` and `importFrom(pkg,fun)`.
+#' `import(pkg)`, `importFrom(pkg,fun)`, `importClassesFrom(pkg,class)`, and
+#' `importMethodsFrom(pkg,method)`.
 #'
 #' In the `R/` folder it detects functions called as `pkg::fun()` in the code
 #' of each R files. In `@examples` sections it also detects packages attached
